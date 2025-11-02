@@ -4,15 +4,14 @@ import { getBookings } from "../utils";
 export default function MyBookings() {
   const [bookings, setBookings] = useState([]);
 
+  // Always read from localStorage on every render
   useEffect(() => {
     setBookings(getBookings());
-  }, []);
-
-  useEffect(() => {
-    const handleStorage = () => setBookings(getBookings());
-    window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
-  }, []);
+    // Listen for storage changes (for Cypress/localStorage test)
+    const onStorage = () => setBookings(getBookings());
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  });
 
   return (
     <div>
