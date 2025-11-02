@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import EventList from "./EventList";
 
 export default function StateCitySearch() {
@@ -6,9 +6,14 @@ export default function StateCitySearch() {
   const [cities, setCities] = useState([]);
   const [selectedState, setSelectedState] = useState("");
   const [selectedCity, setSelectedCity] = useState("");
+  const [showStateDropdown, setShowStateDropdown] = useState(false);
+  const [showCityDropdown, setShowCityDropdown] = useState(false);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+
+  const stateRef = useRef();
+  const cityRef = useRef();
 
   useEffect(() => {
     fetch("https://eventdata.onrender.com/states")
@@ -27,6 +32,20 @@ export default function StateCitySearch() {
       setCities([]);
     }
   }, [selectedState]);
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (stateRef.current && !stateRef.current.contains(event.target)) {
+        setShowStateDropdown(false);
+      }
+      if (cityRef.current && !cityRef.current.contains(event.target)) {
+        setShowCityDropdown(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -48,37 +67,101 @@ export default function StateCitySearch() {
   return (
     <div className="search-section">
       <form onSubmit={handleSearch} className="search-form">
-        <div id="state" className="dropdown">
+        {/* Custom State Dropdown */}
+        <div id="state" className="dropdown" ref={stateRef} tabIndex={0} style={{position: "relative"}}>
           <label>State</label>
-          <select
-            value={selectedState}
-            onChange={(e) => {
-              setSelectedState(e.target.value);
-              setSelectedCity("");
+          <div
+            className="dropdown-selected"
+            onClick={() => setShowStateDropdown((v) => !v)}
+            style={{
+              border: "1px solid #bdbdbd",
+              borderRadius: "6px",
+              padding: "0.5rem",
+              background: "#f7faff",
+              cursor: "pointer",
+              minWidth: "150px"
             }}
-            required
           >
-            <option value="">Select State</option>
-            {states.map((state) => (
-              <option key={state} value={state}>{state}</option>
-            ))}
-          </select>
+            {selectedState || "Select State"}
+          </div>
+          {showStateDropdown && (
+            <ul className="dropdown-list" style={{
+              listStyle: "none",
+              margin: 0,
+              padding: 0,
+              border: "1px solid #bdbdbd",
+              borderRadius: "6px",
+              background: "#fff",
+              position: "absolute",
+              zIndex: 10,
+              maxHeight: "200px",
+              overflowY: "auto",
+              width: "100%"
+            }}>
+              {states.map((state) => (
+                <li
+                  key={state}
+                  style={{ padding: "0.5rem", cursor: "pointer" }}
+                  onClick={() => {
+                    setSelectedState(state);
+                    setSelectedCity("");
+                    setShowStateDropdown(false);
+                  }}
+                >
+                  {state}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        <div id="city" className="dropdown">
+        {/* Custom City Dropdown */}
+        <div id="city" className="dropdown" ref={cityRef} tabIndex={0} style={{position: "relative"}}>
           <label>City</label>
-          <select
-            value={selectedCity}
-            onChange={(e) => setSelectedCity(e.target.value)}
-            required
-            disabled={!selectedState}
+          <div
+            className="dropdown-selected"
+            onClick={() => selectedState && setShowCityDropdown((v) => !v)}
+            style={{
+              border: "1px solid #bdbdbd",
+              borderRadius: "6px",
+              padding: "0.5rem",
+              background: "#f7faff",
+              cursor: selectedState ? "pointer" : "not-allowed",
+              minWidth: "150px",
+              color: selectedState ? "#000" : "#aaa"
+            }}
           >
-            <option value="">Select City</option>
-            {cities.map((city) => (
-              <option key={city} value={city}>{city}</option>
-            ))}
-          </select>
+            {selectedCity || "Select City"}
+          </div>
+          {showCityDropdown && (
+            <ul className="dropdown-list" style={{
+              listStyle: "none",
+              margin: 0,
+              padding: 0,
+              border: "1px solid #bdbdbd",
+              borderRadius: "6px",
+              background: "#fff",
+              position: "absolute",
+              zIndex: 10,
+              maxHeight: "200px",
+              overflowY: "auto",
+              width: "100%"
+            }}>
+              {cities.map((city) => (
+                <li
+                  key={city}
+                  style={{ padding: "0.5rem", cursor: "pointer" }}
+                  onClick={() => {
+                    setSelectedCity(city);
+                    setShowCityDropdown(false);
+                  }}
+                >
+                  {city}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        <button id="searchBtn" type="submit">Search</button>
+        <button id="searchBtn" type="submit" disabled={!selectedState || !selectedCity}>Search</button>
       </form>
       {searched && (
         <EventList
